@@ -2,23 +2,26 @@ import csv
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-NAVY_TOP = "#0449a6"
-BLUE_CARD = "#1664c4"
-BLUE_BTN = "#0b3161"
-BLUE_BTN_HOVER = "#072245"
-BLUE_SOFT = "#d6e6fa"
-BLUE_PILL_BG = "#e7f1fd"
+NAVY_TOP = "#4a3525"
+AUTH_CARD = "#6b4c35"
+BLUE_CARD = "#d4bc9c"
+TAB_IDLE = "#efe4d4"
+TAB_HOVER = "#e3d1b8"
+BLUE_BTN = "#c2a178"
+BLUE_BTN_HOVER = "#b08c60"
+BLUE_SOFT = "#e6d8c3"
+BLUE_PILL_BG = "#efe6d8"
 
-PAGE_BG = "#eef4fc"
-WHITE = "#ffffff"
-INK = "#0c2340"
-MUTED = "#4b6584"
-LINE = "#cfe0f5"
+PAGE_BG = "#f5efe6"
+WHITE = "#fcf9f2"
+INK = "#2c1e14"
+MUTED = "#735c48"
+LINE = "#dfd3c3"
 
-ALERT_BG = "#fdf2f4"
-ALERT_BORDER = "#f5c2cc"
-ALERT_RED = "#c81e3a"
-ALERT_PILL = "#c81e3a"
+ALERT_BG = "#f9ebe8"
+ALERT_BORDER = "#e8c4bc"
+ALERT_RED = "#a63a2b"
+ALERT_PILL = "#a63a2b"
 
 
 def apply_styles(root):
@@ -28,18 +31,18 @@ def apply_styles(root):
         "TButton",
         font=("Segoe UI", 10),
         padding=(12, 8),
-        background=WHITE,
+        background="#f7f0e4",
         foreground=INK,
         borderwidth=1,
         relief="solid",
     )
-    style.map("TButton", background=[("active", BLUE_PILL_BG)])
+    style.map("TButton", background=[("active", "#eadcc7")])
     style.configure(
         "Navy.TButton",
         font=("Segoe UI Semibold", 10),
         padding=(14, 8),
         background=BLUE_BTN,
-        foreground=WHITE,
+        foreground="#1c120b",
         borderwidth=0,
     )
     style.map("Navy.TButton", background=[("active", BLUE_BTN_HOVER)])
@@ -65,7 +68,7 @@ def apply_styles(root):
     style.configure(
         "Treeview.Heading",
         font=("Segoe UI Semibold", 9),
-        background="#f4f8fd",
+        background="#efe6d8",
         foreground=MUTED,
         relief="flat",
     )
@@ -300,13 +303,54 @@ class AuthView(tk.Frame):
     def __init__(self, parent, controller):
         super().__init__(parent, bg=NAVY_TOP)
         self.controller = controller
+        self._after_id = None
+        self._canvas = None
+        self._motion = {
+            "drift_a": {"dx": 0.6, "dy": 0.35},
+            "drift_b": {"dx": -0.5, "dy": 0.4},
+            "drift_c": {"dx": 0.45, "dy": -0.45},
+        }
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(0, weight=1)
         self._build()
 
+    def cleanup(self):
+        if self._after_id is not None:
+            try:
+                self.after_cancel(self._after_id)
+            except tk.TclError:
+                pass
+            self._after_id = None
+        self._canvas = None
+
+    def _step_motion(self):
+        self._after_id = None
+        canvas = self._canvas
+        if canvas is None or not canvas.winfo_exists():
+            return
+
+        w = max(canvas.winfo_width(), 960)
+        h = max(canvas.winfo_height(), 640)
+
+        for tag, vel in self._motion.items():
+            items = canvas.find_withtag(tag)
+            if not items:
+                continue
+            canvas.move(tag, vel["dx"], vel["dy"])
+            bbox = canvas.bbox(tag)
+            if bbox:
+                x1, y1, x2, y2 = bbox
+                if x1 < w * 0.04 or x2 > w * 0.96:
+                    vel["dx"] *= -1
+                if y1 < h * 0.04 or y2 > h * 0.94:
+                    vel["dy"] *= -1
+
+        self._after_id = self.after(30, self._step_motion)
+
     def _build(self):
         canvas = tk.Canvas(self, bg=NAVY_TOP, highlightthickness=0, bd=0)
         canvas.grid(row=0, column=0, sticky="nsew")
+        self._canvas = canvas
 
         def draw_backdrop(_=None):
             if not canvas.winfo_exists():
@@ -314,37 +358,38 @@ class AuthView(tk.Frame):
             w = max(canvas.winfo_width(), 960)
             h = max(canvas.winfo_height(), 640)
             canvas.delete("decor")
+
             canvas.create_oval(
                 w * 0.33, h * 0.06, w * 0.41, h * 0.18,
-                outline="#1aa3d9", width=14, tags="decor",
+                outline="#a88462", width=14, tags=("decor", "drift_a"),
             )
             canvas.create_line(
                 w * 0.28, h * 0.44, w * 0.33, h * 0.37, w * 0.38, h * 0.43, w * 0.42, h * 0.35,
-                fill="#56aef0", width=18, capstyle="round", joinstyle="round", tags="decor",
+                fill="#c2a382", width=18, capstyle="round", joinstyle="round", tags=("decor", "drift_a"),
             )
             canvas.create_line(
                 w * 0.31, h * 0.56, w * 0.34, h * 0.52, w * 0.37, h * 0.55,
-                fill="#3d95e0", width=12, capstyle="round", joinstyle="round", tags="decor",
+                fill="#8f6d4f", width=12, capstyle="round", joinstyle="round", tags=("decor", "drift_b"),
             )
             canvas.create_arc(
                 w * 0.28, h * 0.58, w * 0.40, h * 0.78, start=40, extent=270,
-                style="arc", outline="#287ad6", width=18, tags="decor",
+                style="arc", outline="#7d5c40", width=18, tags=("decor", "drift_b"),
             )
             canvas.create_line(
                 w * 0.50, h * 0.22, w * 0.63, h * 0.36, w * 0.53, h * 0.54, w * 0.66, h * 0.72,
-                fill="#0c3d82", width=18, capstyle="round", joinstyle="round", smooth=True, tags="decor",
+                fill="#332216", width=18, capstyle="round", joinstyle="round", smooth=True, tags=("decor", "drift_c"),
             )
             canvas.create_line(
                 w * 0.65, h * 0.58, w * 0.69, h * 0.54, w * 0.73, h * 0.58, w * 0.77, h * 0.54,
-                fill="#2b7dd4", width=12, capstyle="round", joinstyle="round", tags="decor",
+                fill="#856549", width=12, capstyle="round", joinstyle="round", tags=("decor", "drift_b"),
             )
             canvas.create_line(
                 w * 0.74, h * 0.76, w * 0.80, h * 0.71, w * 0.86, h * 0.78, w * 0.93, h * 0.72,
-                fill="#2f82db", width=20, capstyle="round", joinstyle="round", smooth=True, tags="decor",
+                fill="#967456", width=20, capstyle="round", joinstyle="round", smooth=True, tags=("decor", "drift_c"),
             )
 
         card = tk.Frame(
-            canvas, bg=BLUE_CARD, highlightbackground="#5796e3",
+            canvas, bg=AUTH_CARD, highlightbackground="#a38262",
             highlightthickness=1, padx=34, pady=30,
         )
         card_window = canvas.create_window(0, 0, window=card, anchor="center")
@@ -361,16 +406,16 @@ class AuthView(tk.Frame):
         is_signup = tk.BooleanVar(value=False)
         show_pw = tk.BooleanVar(value=False)
 
-        tk.Label(card, text="STOCKPULSE", bg=BLUE_CARD, fg=WHITE, font=("Segoe UI Bold", 20)).pack(pady=(0, 14))
-        heading_lbl = tk.Label(card, text="Login", bg=BLUE_CARD, fg=WHITE, font=("Segoe UI Bold", 16), anchor="w")
+        tk.Label(card, text="STOCKPULSE", bg=AUTH_CARD, fg=WHITE, font=("Segoe UI Bold", 20)).pack(pady=(0, 14))
+        heading_lbl = tk.Label(card, text="Login", bg=AUTH_CARD, fg=WHITE, font=("Segoe UI Bold", 16), anchor="w")
         heading_lbl.pack(fill="x", pady=(0, 12))
 
-        tk.Label(card, text="Username", bg=BLUE_CARD, fg=WHITE, font=("Segoe UI", 9)).pack(anchor="w", pady=(0, 4))
+        tk.Label(card, text="Username", bg=AUTH_CARD, fg=WHITE, font=("Segoe UI", 9)).pack(anchor="w", pady=(0, 4))
         user_entry = tk.Entry(card, width=34, font=("Segoe UI", 10), bg=WHITE, fg=INK, relief="flat", bd=6)
         user_entry.pack(fill="x", pady=(0, 10))
         user_entry.insert(0, "admin")
 
-        tk.Label(card, text="Password", bg=BLUE_CARD, fg=WHITE, font=("Segoe UI", 9)).pack(anchor="w", pady=(0, 4))
+        tk.Label(card, text="Password", bg=AUTH_CARD, fg=WHITE, font=("Segoe UI", 9)).pack(anchor="w", pady=(0, 4))
         pw_box = tk.Frame(card, bg=WHITE)
         pw_box.pack(fill="x", pady=(0, 6))
         pw_entry = tk.Entry(pw_box, width=29, font=("Segoe UI", 10), bg=WHITE, fg=INK, relief="flat", bd=6, show="•")
@@ -390,7 +435,7 @@ class AuthView(tk.Frame):
         eye_btn.pack(side="right", padx=(0, 6))
 
         helper_lbl = tk.Label(
-            card, text="Forgot Password?", bg=BLUE_CARD, fg=BLUE_SOFT,
+            card, text="Forgot Password?", bg=AUTH_CARD, fg=BLUE_SOFT,
             font=("Segoe UI", 8, "underline"), cursor="hand2",
         )
         helper_lbl.pack(anchor="w", pady=(0, 14))
@@ -404,7 +449,7 @@ class AuthView(tk.Frame):
         )
 
         error_lbl = tk.Label(
-            card, text="", bg=BLUE_CARD, fg="#ffd2d2",
+            card, text="", bg=AUTH_CARD, fg="#ffe0d6",
             font=("Segoe UI Semibold", 9), wraplength=270, justify="left",
         )
         error_lbl.pack(fill="x", pady=(0, 6))
@@ -419,12 +464,12 @@ class AuthView(tk.Frame):
         pw_entry.bind("<Return>", submit_auth)
         user_entry.bind("<Return>", submit_auth)
 
-        switch_row = tk.Frame(card, bg=BLUE_CARD)
+        switch_row = tk.Frame(card, bg=AUTH_CARD)
         switch_row.pack()
-        prompt_lbl = tk.Label(switch_row, text="Don't have an account yet? ", bg=BLUE_CARD, fg=BLUE_SOFT, font=("Segoe UI", 8))
+        prompt_lbl = tk.Label(switch_row, text="Don't have an account yet? ", bg=AUTH_CARD, fg=BLUE_SOFT, font=("Segoe UI", 8))
         prompt_lbl.pack(side="left")
         switch_lbl = tk.Label(
-            switch_row, text="Register for free", bg=BLUE_CARD, fg=WHITE,
+            switch_row, text="Register for free", bg=AUTH_CARD, fg=WHITE,
             font=("Segoe UI Bold", 8, "underline"), cursor="hand2",
         )
         switch_lbl.pack(side="left")
@@ -456,6 +501,8 @@ class AuthView(tk.Frame):
 
         self.update_idletasks()
         center_card()
+        if self._after_id is None:
+            self._after_id = self.after(30, self._step_motion)
 
 
 class DashboardView(tk.Frame):
@@ -489,7 +536,7 @@ class DashboardView(tk.Frame):
         topbar.grid(row=0, column=0, sticky="ew")
         topbar.pack_propagate(False)
 
-        tk.Label(topbar, text="STOCKPULSE", bg=NAVY_TOP, fg="#000000", font=("Segoe UI Bold", 15)).pack(
+        tk.Label(topbar, text="STOCKPULSE", bg=NAVY_TOP, fg=WHITE, font=("Segoe UI Bold", 15)).pack(
             side="left", padx=(24, 24)
         )
 
@@ -504,24 +551,25 @@ class DashboardView(tk.Frame):
             btn = tk.Button(
                 topbar, text=label, font=("Segoe UI Semibold", 10),
                 relief="flat", bd=0, cursor="hand2", padx=14, pady=8,
-                bg=BLUE_CARD if key == self.active_tab else NAVY_TOP,
-                fg="#000000",
-                activebackground=BLUE_CARD, activeforeground="#000000",
+                bg=BLUE_CARD if key == self.active_tab else TAB_IDLE,
+                fg="#1c120b",
+                activebackground=TAB_HOVER, activeforeground="#1c120b",
                 command=lambda k=key: self.switch_tab(k),
             )
-            btn.pack(side="left", padx=3, pady=9)
+            btn.pack(side="left", padx=4, pady=9)
             self.nav_buttons[key] = btn
 
         right_bar = tk.Frame(topbar, bg=NAVY_TOP)
         right_bar.pack(side="right", padx=20)
         user = self.controller.current_user
         uname = f"@{user['username']}" if user else "User"
-        tk.Label(right_bar, text=uname, bg=NAVY_TOP, fg="#000000", font=("Segoe UI Semibold", 9)).pack(
+        tk.Label(right_bar, text=uname, bg=NAVY_TOP, fg="#f5efe6", font=("Segoe UI Semibold", 9)).pack(
             side="left", padx=(0, 10)
         )
         tk.Button(
-            right_bar, text="Log out", bg=BLUE_BTN, fg="#000000", relief="flat", bd=0,
-            cursor="hand2", font=("Segoe UI Semibold", 9), padx=12, pady=6,
+            right_bar, text="Log out", bg=TAB_IDLE, fg="#1c120b",
+            activebackground=TAB_HOVER, activeforeground="#1c120b",
+            relief="flat", bd=0, cursor="hand2", font=("Segoe UI Semibold", 9), padx=12, pady=6,
             command=self.controller.logout,
         ).pack(side="left")
 
@@ -572,7 +620,7 @@ class DashboardView(tk.Frame):
             icon_glyph = {"total_items": "▣", "total_value": "₱", "low_stock": "⚠", "categories": "↗"}[key]
             tk.Label(
                 top_line, text=icon_glyph, bg=WHITE,
-                fg=ALERT_RED if key == "low_stock" else BLUE_CARD, font=("Segoe UI Bold", 12),
+                fg=ALERT_RED if key == "low_stock" else BLUE_BTN, font=("Segoe UI Bold", 12),
             ).pack(side="right")
 
             val_var = tk.StringVar(value="0")
@@ -634,8 +682,8 @@ class DashboardView(tk.Frame):
 
         for k, btn in self.nav_buttons.items():
             btn.config(
-                bg=BLUE_CARD if k == tab_key else NAVY_TOP,
-                fg="#000000",
+                bg=BLUE_CARD if k == tab_key else TAB_IDLE,
+                fg="#1c120b",
             )
 
         for w in self.content.winfo_children():
@@ -669,7 +717,7 @@ class DashboardView(tk.Frame):
 
         search_entry = tk.Entry(
             filter_row, textvariable=self.search_var, font=("Segoe UI", 10),
-            bg="#f8fbff", fg=INK, relief="solid", bd=1,
+            bg="#f8f3eb", fg=INK, relief="solid", bd=1,
         )
         search_entry.grid(row=0, column=0, sticky="ew", padx=(0, 12), ipady=6)
 
@@ -878,7 +926,7 @@ class DashboardView(tk.Frame):
                 suggested = max((int(item["reorder_level"]) * 2) - int(item["quantity"]), int(item["reorder_level"]))
                 self.controller.open_stock_modal(preselect_id=item["id"], default_qty=suggested)
 
-        ttk.Button(bar, text="Restock Selected", style="Navy.TButton", command=restock_now).pack(side="right")
+        ttk.Button(bar, text="Quick Restock Selected", style="Navy.TButton", command=restock_now).pack(side="right")
 
     def _render_suppliers_panel(self):
         panel = tk.Frame(self.content, bg=WHITE, highlightbackground=LINE, highlightthickness=1, padx=20, pady=18)
@@ -886,7 +934,7 @@ class DashboardView(tk.Frame):
         panel.grid_columnconfigure(0, weight=1)
         panel.grid_rowconfigure(2, weight=1)
 
-        form = tk.Frame(panel, bg="#f8fbff", highlightbackground=LINE, highlightthickness=1, padx=12, pady=10)
+        form = tk.Frame(panel, bg="#f8f3eb", highlightbackground=LINE, highlightthickness=1, padx=12, pady=10)
         form.grid(row=0, column=0, sticky="ew", pady=(0, 12))
 
         name_e = ttk.Entry(form, width=24)
@@ -895,7 +943,7 @@ class DashboardView(tk.Frame):
         email_e = ttk.Entry(form, width=22)
 
         for lbl, w in [("Supplier:", name_e), ("Contact:", contact_e), ("Phone:", phone_e), ("Email:", email_e)]:
-            tk.Label(form, text=lbl, bg="#f8fbff", fg=INK).pack(side="left")
+            tk.Label(form, text=lbl, bg="#f8f3eb", fg=INK).pack(side="left")
             w.pack(side="left", padx=(4, 10))
 
         def on_add():
